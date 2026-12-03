@@ -46,7 +46,7 @@ export async function canvaAuthorizeUrl(app: App, userId: string, redirectUri: s
   });
   const q = new URLSearchParams({
     response_type: "code", client_id: app.clientId, redirect_uri: redirectUri, scope: CANVA_SCOPES.join(" "),
-    state, code_challenge: challenge, code_challenge_method: "s256",
+    state, code_challenge: challenge, code_challenge_method: "S256",
   });
   return `${AUTHORIZE}?${q}`;
 }
@@ -77,7 +77,8 @@ async function tokenRequest(app: App, body: Record<string, string>): Promise<Tok
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.access_token || !data.refresh_token) {
     // エラーの本文にトークンは含まれないが、念のため種類と説明だけを残す
-    throw new Error(`Canva のトークン取得に失敗しました（${res.status} ${data.error ?? ""} ${data.error_description ?? ""}）`.trim());
+    // Canva のエラーは { code, message } の形（OAuth 標準の error / error_description ではない）。本文にトークンは含まれない
+    throw new Error(`Canva のトークン取得に失敗しました（${res.status} ${data.code ?? data.error ?? ""} ${data.message ?? data.error_description ?? ""}）`.trim());
   }
   return data as TokenResponse;
 }
