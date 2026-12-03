@@ -53,7 +53,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
                 <>
                   <label htmlFor="new-email">新しいメールアドレス</label>
                   <input id="new-email" name="email" type="email" autoComplete="email" placeholder="new@rhythmos-works.jp" required aria-describedby="new-email-hint" />
-                  <p className="hint" id="new-email-hint">新しいアドレスに確認メールが届きます。メール内のリンクを開くまで変更は確定しません。アカウントは MEO と共通のため、MEO のログインにも反映されます。</p>
+                  <p className="hint" id="new-email-hint">今のアドレスと新しいアドレスの両方に確認メールが届きます。<strong>2通ともリンクを開くと</strong>変更が確定します（片方だけでは変わりません）。アカウントは MEO と共通のため、MEO のログインにも反映されます。</p>
                   <div className="form-actions"><SubmitButton pendingText="送信しています…">メールアドレスを変更</SubmitButton></div>
                 </>
               ) : (

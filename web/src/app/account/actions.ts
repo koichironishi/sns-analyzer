@@ -37,7 +37,7 @@ export async function changePassword(_: ActionState, form: FormData): Promise<Ac
 
 /**
  * メールアドレスの変更（スタッフのみ。アカウントは MEO と共通）。
- * 新しいアドレスに確認メールが届き、リンクを開くと確定する。確定の処理は MEO の /auth/callback で行う
+ * 今のアドレスと新しいアドレスの両方に確認メールが届き、2通ともリンクを開くと確定する（Supabase の「安全なメールアドレス変更」）。確定の処理は MEO の /auth/callback で行う
  * （Supabase のリダイレクト先として MEO の URL がすでに許可されているため）。
  */
 export async function changeEmail(_: ActionState, form: FormData): Promise<ActionState> {
@@ -52,5 +52,5 @@ export async function changeEmail(_: ActionState, form: FormData): Promise<Actio
   const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo: `${meo}/auth/callback?next=/account` });
   if (error) return { error: "変更できませんでした。すでに使われているアドレスの可能性があります" };
   await audit(createAdminClient(), v, "account.email", null, "確認メールを送信", await clientIp());
-  return { ok: "確認メールを送信しました。新しいアドレス宛のリンクを開くと変更が確定します。" };
+  return { ok: "確認メールを送信しました。今のアドレスと新しいアドレスの両方に届きます。2通ともリンクを開くと変更が確定します。" };
 }
