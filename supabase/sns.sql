@@ -416,6 +416,26 @@ create table if not exists sns_deletion_requests (
   created_at timestamptz not null default now()
 );
 
+-- ---------- Canva との接続（スタッフごと。トークンを持つので service_role 専用。2026-12-03） ----------
+-- Canva の Connect API は利用者ごとの OAuth。デザインの編集URLは、接続した本人しか開けない。
+-- そのためクライアント単位ではなく、ログインしているスタッフ単位で持つ。
+-- リフレッシュトークンは1回しか使えない（使うと新しいものに替わる）。更新は refresh_token の一致を条件に書き込み、
+-- 同時に2か所で更新したときに古い値で上書きしないようにする。
+create table if not exists sns_canva_tokens (
+  user_id          uuid primary key references auth.users(id) on delete cascade,
+  canva_user_id    text not null,
+  canva_team_id    text,
+  access_token     text not null,          -- 暗号化して保存（secret-box）
+  refresh_token    text not null,          -- 同上
+  token_expires_at timestamptz not null,
+  scope            text,
+  connected_at     timestamptz not null default now(),
+  updated_at       timestamptz not null default now()
+);
+drop trigger if exists trg_sns_canva_tokens_updated on sns_canva_tokens;
+create trigger trg_sns_canva_tokens_updated before update on sns_canva_tokens
+  for each row execute function set_updated_at();
+
 -- =============================================================
 --  RLS
 --   読み取り: スタッフは全件、クライアント閲覧者は自社分のみ
@@ -436,6 +456,7 @@ alter table sns_ai_results        enable row level security;
 alter table sns_collect_state     enable row level security;
 alter table sns_audit             enable row level security;
 alter table sns_deletion_requests enable row level security;
+alter table sns_canva_tokens      enable row level security;
 alter table sns_scheduled_posts   enable row level security;
 alter table sns_daily_insights    enable row level security;
 alter table sns_audience          enable row level security;
@@ -503,7 +524,7 @@ begin
   end loop;
 end $$;
 
--- sns_connections / sns_deletion_requests / sns_import_keys はポリシーを作らない（service_role 専用）。
+-- sns_connections / sns_deletion_requests / sns_import_keys / sns_canva_tokens はポリシーを作らない（service_role 専用）。
 -- 接続状態を画面に出すときは、サーバー側で service_role 経由で取得し、トークンは返さない。
 
 -- ---------- 操作ログを書き換え・削除させない（2026-11-16） ----------

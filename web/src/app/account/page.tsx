@@ -7,12 +7,27 @@ import { CaptchaField } from "@/components/captcha-field";
 import { MfaManager } from "@/components/mfa-manager";
 import { createClient } from "@/lib/supabase/server";
 import { changeEmail, changePassword } from "./actions";
+import { disconnectCanva } from "./canva-actions";
+import { canvaApp, canvaStatus } from "@/lib/canva";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { fmtDateTime } from "@/lib/format";
 
 export const metadata: Metadata = { title: "アカウント設定" };
 
 /** アカウント設定（MEO と同じ形：ログイン情報のカードに、メールアドレスとパスワードの変更を並べる） */
-export default async function AccountPage() {
+/** Canva の接続から戻ったときの知らせ */
+const CANVA_MSG: Record<string, { kind: "ok" | "error"; text: string }> = {
+  ok: { kind: "ok", text: "Canva と接続しました。" },
+  denied: { kind: "error", text: "Canva の画面で許可されなかったため、接続していません。" },
+  state: { kind: "error", text: "接続の確認が時間切れになったか、別の画面から始まりました。もう一度「Canva と接続」を押してください。" },
+  env: { kind: "error", text: "Canva のアプリの設定（CANVA_CLIENT_ID / CANVA_CLIENT_SECRET）が入っていません。" },
+  failed: { kind: "error", text: "Canva との接続に失敗しました。もう一度お試しください。続く場合は操作ログに理由が残っています。" },
+};
+
+export default async function AccountPage({ searchParams }: { searchParams: Promise<{ canva?: string }> }) {
   const v = await requireViewer();
+  const canvaMsg = CANVA_MSG[(await searchParams).canva ?? ""];
+  const canva = v.kind === "staff" ? await canvaStatus(createAdminClient(), v.id).catch(() => null) : null;
   const first = v.kind === "client" && v.mustChangePassword;
   // 多要素認証の要素（スタッフだけ設定できる。クライアントの方には出さない：端末をなくしたときの解除をこちらで引き受けることになるため）
   const factor = v.kind === "staff"
@@ -65,6 +80,24 @@ export default async function AccountPage() {
             <h2 id="h-mfa" style={{ fontSize: "var(--fs-lg)", margin: "0 0 var(--s2)" }}>多要素認証（2段階のログイン）</h2>
             <p className="hint" style={{ marginTop: 0 }}>パスワードのあとに、スマートフォンの認証アプリに出る6桁の数字を入れてログインします。アカウントは MEO と共通なので、ここでの設定は MEO にも効きます。</p>
             <MfaManager factor={factor ? { id: factor.id, createdAt: factor.created_at } : null} />
+          </section>
+        )}
+
+        {v.kind === "staff" && (
+          <section className="card account-card" id="canva" aria-labelledby="h-canva" style={{ marginTop: "var(--s4)" }}>
+            <h2 id="h-canva" style={{ fontSize: "var(--fs-lg)", margin: "0 0 var(--s2)" }}>Canva との接続</h2>
+            <p className="hint" style={{ marginTop: 0 }}>投稿の画像を Canva のテンプレートから作るために使います。接続はあなたのログインだけに結びつき、ほかのスタッフには使われません。Canva で作ったデザインの編集画面も、接続した本人しか開けません。</p>
+            {canvaMsg && <div className={canvaMsg.kind === "ok" ? "msg ok" : "msg error"} role={canvaMsg.kind === "ok" ? "status" : "alert"}>{canvaMsg.text}</div>}
+            {canva ? (
+              <ActionForm action={disconnectCanva} label="Canva との接続を外す">
+                <p>接続済み（{fmtDateTime(canva.connectedAt)}）</p>
+                <div className="form-actions"><SubmitButton pendingText="外しています…">接続を外す</SubmitButton></div>
+              </ActionForm>
+            ) : canvaApp() ? (
+              <p><a className="btn primary" href="/api/canva/connect">Canva と接続</a></p>
+            ) : (
+              <p className="hint">Canva のアプリの設定が入っていないため、まだ接続できません。</p>
+            )}
           </section>
         )}
       </main>

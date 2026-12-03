@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "操作ログ" };
 
 const ACTIONS: Record<string, string> = {
   "ai.run": "AI分析を実行", download: "ダウンロード", "collect.manual": "今すぐ収集", "connect.meta": "Facebook・Instagram を連携",
-  "connect.meta.failed": "Meta 連携に失敗", "connect.threads": "Threads を連携", "connect.threads.failed": "Threads 連携に失敗", "connect.x": "X を連携",
+  "connect.meta.failed": "Meta 連携に失敗", "connect.threads": "Threads を連携", "connect.threads.failed": "Threads 連携に失敗", "connect.x": "X を連携", "canva.connect": "Canva と接続", "canva.connect.failed": "Canva の接続に失敗", "canva.disconnect": "Canva の接続を外す",
   disconnect: "連携を解除", "competitor.add": "競合を追加", "competitor.update": "競合を更新", "competitor.delete": "競合を削除",
   "consent.grant": "AI分析の同意を記録", "consent.revoke": "AI分析の同意を撤回", "brand.update": "事業内容を更新", "import.csv": "CSV取り込み",
   "followers.manual": "フォロワー数を記録", "data.delete": "データ削除", "data.delete_all": "全データ削除", "settings.update": "全体設定を更新",
